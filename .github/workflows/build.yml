@@ -1,19 +1,31 @@
-name: Build VPK
-on: [push, workflow_dispatch]
+name: Build PS Vita VPK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     container:
       image: vitasdk/vitasdk:latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
+
       - name: Install dependencies
         run: vdpm curl || true
-      - name: Build
+
+      - name: Build VPK
         run: |
-          cmake -B build
-          cmake --build build
+          export VITASDK=/usr/local/vitasdk
+          export PATH=$VITASDK/bin:$PATH
+          mkdir -p build && cd build
+          cmake -DCMAKE_TOOLCHAIN_FILE=$VITASDK/share/vita.toolchain.cmake ..
+          make -j$(nproc)
+
       - name: Upload VPK
         uses: actions/upload-artifact@v4
         with:
