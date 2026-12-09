@@ -19,7 +19,7 @@ target_link_libraries(vibebrowser
     SceIme_stub SceCommonDialog_stub
     ScePower_stub
     SceTouch_stub SceRtc_stub SceJpeg_stub
-    SceFont_stub
+    ScePgf_stub
     m
     curl
     ssl
