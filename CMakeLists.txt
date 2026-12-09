@@ -25,6 +25,7 @@ target_link_libraries(vibebrowser
     crypto
     z
     pthread
+    zstd
 )
 vita_create_self(vibebrowser.self vibebrowser)
 vita_create_vpk(vibebrowser.vpk ${VITA_TITLEID} vibebrowser.self
