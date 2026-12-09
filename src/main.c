@@ -879,8 +879,6 @@ static int open_ime(char *result, size_t rsz) {
     p.initialText = init;
     p.maxTextLength = 1023;
     p.title = (const SceWChar16 *)L"URL:";
-    p.textBoxWidth = 720;
-    p.textBoxHeight = 100;
     p.inputTextBuffer = out;
 
     if (sceImeDialogInit(&p) < 0) return -1;
@@ -1111,8 +1109,8 @@ sceNetInit(&net_param);
     load_page(g_url);
 
     SceCtrlData pad;
-    int sw = vita2d_get_current_fb_width();
-    int sh = vita2d_get_current_fb_height();
+    int sw = 960
+    int sh = 544
 
     for (;;) {
         sceCtrlPeekBufferPositive(0, &pad, 1);
