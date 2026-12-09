@@ -11,7 +11,7 @@ set(VITA_VERSION  "01.40")
 add_executable(vibebrowser src/main.c)
 
 target_link_libraries(vibebrowser
-    vita2d curl
+    vita2d
     SceDisplay_stub SceCtrl_stub
     SceNet_stub SceNetCtl_stub
     SceSysmodule_stub SceKernelThreadMgr_stub
@@ -20,6 +20,8 @@ target_link_libraries(vibebrowser
     ScePower_stub
     SceTouch_stub SceRtc_stub SceJpeg_stub
     m
+    curl
+    static
 )
 vita_create_self(vibebrowser.self vibebrowser)
 vita_create_vpk(vibebrowser.vpk ${VITA_TITLEID} vibebrowser.self
