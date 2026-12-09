@@ -1,3 +1,6 @@
+#define vita2d_get_current_fb_width() 960
+#define vita2d_get_current_fb_height() 544
+
 #include <psp2/ctrl.h>
 #include <psp2/ime_dialog.h>
 #include <psp2/io/fcntl.h>
