@@ -1,33 +1,19 @@
-name: Build PS Vita VPK
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-  workflow_dispatch:  # Позволяет запускать сборку вручную кнопкой
+name: Build VPK
+on: [push, workflow_dispatch]
 
 jobs:
   build:
     runs-on: ubuntu-latest
     container:
       image: vitasdk/vitasdk:latest
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
+      - uses: actions/checkout@v4
       - name: Install dependencies
         run: vdpm curl || true
-
-      - name: Build VPK
+      - name: Build
         run: |
-          mkdir -p build && cd build
-          cmake ..
-          make -j$(nproc)
-
+          cmake -B build
+          cmake --build build
       - name: Upload VPK
         uses: actions/upload-artifact@v4
         with:
