@@ -21,7 +21,9 @@ target_link_libraries(vibebrowser
     SceTouch_stub SceRtc_stub SceJpeg_stub
     m
     curl
-    static
+    ssl
+    crypto
+    z
 )
 vita_create_self(vibebrowser.self vibebrowser)
 vita_create_vpk(vibebrowser.vpk ${VITA_TITLEID} vibebrowser.self
