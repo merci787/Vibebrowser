@@ -15,12 +15,10 @@ target_link_libraries(vibebrowser
     SceDisplay_stub SceCtrl_stub
     SceNet_stub SceNetCtl_stub
     SceSysmodule_stub SceKernelThreadMgr_stub
-    SceGpu_es4_stub SceIofilemgr_stub
+    SceIofilemgr_stub
     SceIme_stub SceCommonDialog_stub
     ScePower_stub
-    SceTouch_stub SceRtc_stub SceJpeg_stub ScePng_stub
-    SceLibKernel_stub
-    SceGxm_stub SceUlt_stub
+    SceTouch_stub SceRtc_stub SceJpeg_stub
     m
 )
 vita_create_self(vibebrowser.self vibebrowser)
