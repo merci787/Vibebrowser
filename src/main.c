@@ -1086,12 +1086,14 @@ static void draw_help_overlay(int sw, int sh) {
 int main(void) {
     sceSysmoduleLoadModule(SCE_SYSMODULE_NET);
     sceSysmoduleLoadModule(SCE_SYSMODULE_IME);
+
     static char net_mem[128 * 1024];
-SceNetInitParam net_param;
-net_param.memory = net_mem;
-net_param.size = sizeof(net_mem);
-net_param.flags = 0;
-sceNetInit(&net_param);
+    SceNetInitParam net_param;
+    net_param.memory = net_mem;
+    net_param.size = sizeof(net_mem);
+    net_param.flags = 0;
+    sceNetInit(&net_param);
+
     sceNetCtlInit();
     curl_global_init(CURL_GLOBAL_DEFAULT);
 
@@ -1109,8 +1111,8 @@ sceNetInit(&net_param);
     load_page(g_url);
 
     SceCtrlData pad;
-    int sw = 960
-    int sh = 544
+    int sw = 960;
+    int sh = 544;
 
     for (;;) {
         sceCtrlPeekBufferPositive(0, &pad, 1);
