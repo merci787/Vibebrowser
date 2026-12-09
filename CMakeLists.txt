@@ -17,14 +17,12 @@ target_link_libraries(vibebrowser
     SceSysmodule_stub SceKernelThreadMgr_stub
     SceGpu_es4_stub SceIofilemgr_stub
     SceIme_stub SceCommonDialog_stub
-    SceAppMgr_stub ScePower_stub
+    ScePower_stub
     SceTouch_stub SceRtc_stub SceJpeg_stub ScePng_stub
-    ScePromoterUtil_stub SceLibKernel_stub
-    SceShellSvc_stub SceSystemSettings_stub
+    SceLibKernel_stub
     SceGxm_stub SceUlt_stub
     m
 )
-
 vita_create_self(vibebrowser.self vibebrowser)
 vita_create_vpk(vibebrowser.vpk ${VITA_TITLEID} vibebrowser.self
     NAME ${VITA_APP_NAME}
