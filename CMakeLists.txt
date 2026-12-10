@@ -11,14 +11,15 @@ set(VITA_VERSION  "01.40")
 add_executable(vibebrowser src/main.c)
 
 target_link_libraries(vibebrowser
-    # Графика и сеть
+    # Наша графика и скачивание
     vita2d
     curl
     
-    # Системные библиотеки PS Vita
+    # Системные библиотеки PS Vita (Экран, кнопки, память, сеть, шрифты)
     SceDisplay_stub
     SceCtrl_stub
     SceGxm_stub
+    SceSysmem_stub
     SceNet_stub
     SceNetCtl_stub
     SceSysmodule_stub
@@ -33,18 +34,18 @@ target_link_libraries(vibebrowser
     ScePgf_stub
     SceJpegArm_stub
     
-    # Внешние библиотеки (форматы файлов)
+    # Картинки и шрифты
     png
     jpeg
     freetype
     
-    # Зависимости для curl (безопасность и сжатие)
+    # Безопасность для HTTPS (curl)
     ssl
     crypto
     zstd
     pthread
     
-    # Базовые математические и сжимающие библиотеки (ДОЛЖНЫ БЫТЬ В КОНЦЕ!)
+    # Базовая математика и сжатие (строго в конце)
     z
     m
 )
