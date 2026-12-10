@@ -874,15 +874,24 @@ static int open_ime(char *result, size_t rsz) {
     uint16_t out[1024] = {0};
     for (size_t i = 0; result[i] && i < 1023; i++) init[i] = (uint16_t)result[i];
 
+    // Безопасный заголовок для Vita
+    SceWChar16 title[] = {'U', 'R', 'L', ':', 0};
+
     SceImeDialogParam p;
     sceImeDialogParamInit(&p);
-    p.type = SCE_IME_TYPE_URL;
+    p.type = SCE_IME_TYPE_DEFAULT; // Используем дефолтный тип (URL иногда глючит)
     p.supportedLanguages = SCE_IME_LANGUAGE_ENGLISH;
     p.languagesForced = SCE_TRUE;
     p.initialText = init;
     p.maxTextLength = 1023;
-    p.title = (const SceWChar16 *)L"URL:";
+    p.title = title;
     p.inputTextBuffer = out;
+
+    // Очищаем экран перед вызовом клавиатуры
+    vita2d_start_drawing();
+    vita2d_clear_screen();
+    vita2d_end_drawing();
+    vita2d_swap_buffers();
 
     if (sceImeDialogInit(&p) < 0) return -1;
 
@@ -900,6 +909,9 @@ static int open_ime(char *result, size_t rsz) {
             return 0;
         }
         if ((int)s < 0) { sceImeDialogTerm(); return -1; }
+        
+        // ОЧЕНЬ ВАЖНО: даем системе 1 мс, чтобы отрисовать клавиатуру
+        sceKernelDelayThread(1000); 
     }
 }
 
