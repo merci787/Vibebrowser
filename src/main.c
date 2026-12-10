@@ -848,35 +848,47 @@ static void navigate_history(int delta) {
 }
 
 static int open_ime(char *result, size_t rsz) {
-    uint16_t init[1024] = {0};
+    SceImeDialogParam param;
+    sceImeDialogParamInit(&param);
+
     uint16_t out[1024] = {0};
-    for (size_t i = 0; result[i] && i < 1023; i++) init[i] = (uint16_t)result[i];
+    
+    param.type = SCE_IME_TYPE_BASIC_LATIN; 
+    param.supportedLanguages = SCE_IME_LANGUAGE_ENGLISH;
+    param.languagesForced = SCE_TRUE;
+    param.initialText = (uint16_t*)L"";
+    param.maxTextLength = 1023;
+    param.title = (uint16_t*)L"Enter URL:";
+    param.inputTextBuffer = out;
 
-    SceImeDialogParam p;
-    sceImeDialogParamInit(&p);
-    p.type = SCE_IME_TYPE_DEFAULT;
-    p.supportedLanguages = SCE_IME_LANGUAGE_ENGLISH;
-    p.languagesForced = SCE_TRUE;
-    p.initialText = init;
-    p.maxTextLength = 1023;
-    p.title = (const SceWChar16 *)L"URL:";
-    p.inputTextBuffer = out;
+    if (sceImeDialogInit(&param) < 0) return -1;
 
-    if (sceImeDialogInit(&p) < 0) return -1;
+    // Ждем, пока клавиатура работает
+    while (sceImeDialogGetStatus() == SCE_COMMON_DIALOG_STATUS_RUNNING) {
+        vita2d_start_drawing();
+        vita2d_clear_screen();
+        vita2d_end_drawing();
+        vita2d_common_dialog_update();
+        vita2d_swap_buffers();
+        sceKernelDelayThread(10000);
+    }
 
-    for (;;) {
-        SceCommonDialogStatus s = sceImeDialogGetStatus();
-        if (s == SCE_COMMON_DIALOG_STATUS_FINISHED) {
-            SceImeDialogResult r;
-            sceImeDialogGetResult(&r);
-            int ok = (r.button == SCE_IME_DIALOG_BUTTON_ENTER);
-            sceImeDialogTerm();
-            if (!ok) return -1;
-            size_t i;
-            for (i = 0; out[i] && i < rsz - 1; i++) result[i] = (char)out[i];
-            result[i] = 0;
-            return 0;
+    SceImeDialogResult res;
+    sceImeDialogGetResult(&res);
+    sceImeDialogTerm();
+
+    // Если нажали Enter (галочку), копируем текст
+    if (res.button == SCE_IME_DIALOG_BUTTON_ENTER) {
+        size_t i;
+        for (i = 0; out[i] && i < rsz - 1; i++) {
+            result[i] = (char)out[i];
         }
+        result[i] = 0;
+        return 0;
+    }
+
+    return -1;
+}
 
         // Обновляем окно клавиатуры специально для vita2d
         vita2d_start_drawing();
