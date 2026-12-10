@@ -18,7 +18,6 @@ target_link_libraries(vibebrowser
     SceDisplay_stub
     SceCtrl_stub
     SceGxm_stub
-    SceSharedFb_stub
     SceAppMgr_stub
     SceSysmem_stub
     SceNet_stub
