@@ -863,7 +863,6 @@ static int open_ime(char *result, size_t rsz) {
 
     if (sceImeDialogInit(&param) < 0) return -1;
 
-    // Ждем, пока клавиатура работает
     while (sceImeDialogGetStatus() == SCE_COMMON_DIALOG_STATUS_RUNNING) {
         vita2d_start_drawing();
         vita2d_clear_screen();
@@ -877,7 +876,6 @@ static int open_ime(char *result, size_t rsz) {
     sceImeDialogGetResult(&res);
     sceImeDialogTerm();
 
-    // Если нажали Enter (галочку), копируем текст
     if (res.button == SCE_IME_DIALOG_BUTTON_ENTER) {
         size_t i;
         for (i = 0; out[i] && i < rsz - 1; i++) {
@@ -888,17 +886,6 @@ static int open_ime(char *result, size_t rsz) {
     }
 
     return -1;
-}
-
-        // Обновляем окно клавиатуры специально для vita2d
-        vita2d_start_drawing();
-        vita2d_clear_screen();
-        vita2d_end_drawing();
-        vita2d_common_dialog_update();
-        vita2d_swap_buffers();
-
-        sceKernelDelayThread(10000); 
-    }
 }
 
 static void draw_bar(const char *u, int sw, int sh) {
