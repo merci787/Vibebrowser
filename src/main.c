@@ -131,17 +131,28 @@ static int fetch(const char *url, Buffer *out) {
     out->data = NULL; out->len = 0;
     CURL *c = curl_easy_init();
     if (!c) return -1;
+    
+    // Используем нормальный браузерный User-Agent, чтобы сайты не блокировали
+    curl_easy_setopt(c, CURLOPT_USERAGENT, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+    
+    struct curl_slist *headers = NULL;
+    headers = curl_slist_append(headers, "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8");
+    headers = curl_slist_append(headers, "Accept-Language: ru-RU,ru;q=0.8,en-US;q=0.5,en;q=0.3");
+    curl_easy_setopt(c, CURLOPT_HTTPHEADER, headers);
+
     curl_easy_setopt(c, CURLOPT_URL, url);
     curl_easy_setopt(c, CURLOPT_FOLLOWLOCATION, 1L);
     curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, write_cb);
     curl_easy_setopt(c, CURLOPT_WRITEDATA, out);
-    curl_easy_setopt(c, CURLOPT_USERAGENT, "Mozilla/5.0 (Vita; VibeBrowser/1.4)");
     curl_easy_setopt(c, CURLOPT_TIMEOUT, 45L);
     curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT, 15L);
     curl_easy_setopt(c, CURLOPT_SSL_VERIFYPEER, 0L);
     curl_easy_setopt(c, CURLOPT_SSL_VERIFYHOST, 0L);
     CURLcode r = curl_easy_perform(c);
+    
+    curl_slist_free_all(headers);
     curl_easy_cleanup(c);
+    
     if (r != CURLE_OK) {
         free(out->data); out->data = NULL; out->len = 0;
         return -1;
@@ -328,7 +339,7 @@ static int do_download(const char *url, const char *dest_path, const char *filen
     curl_easy_setopt(c, CURLOPT_WRITEDATA, f);
     curl_easy_setopt(c, CURLOPT_XFERINFOFUNCTION, progress_cb);
     curl_easy_setopt(c, CURLOPT_NOPROGRESS, 0L);
-    curl_easy_setopt(c, CURLOPT_USERAGENT, "Mozilla/5.0 (Vita; VibeBrowser/1.4)");
+    curl_easy_setopt(c, CURLOPT_USERAGENT, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
     curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT, 20L);
     curl_easy_setopt(c, CURLOPT_LOW_SPEED_LIMIT, 10L);
     curl_easy_setopt(c, CURLOPT_LOW_SPEED_TIME, 120L);
@@ -581,8 +592,33 @@ static vita2d_texture *get_image(const char *url) {
     struct SceIoStat st;
     if (sceIoGetstat(path, &st) < 0) {
         Buffer b = {0};
-        if (fetch(url, &b) < 0) return NULL;
-        if (b.len == 0) { free(b.data); return NULL; }
+        
+        // Скачиваем картинку с запросом только PNG/JPEG
+        CURL *c = curl_easy_init();
+        if (!c) return NULL;
+        
+        struct curl_slist *headers = NULL;
+        headers = curl_slist_append(headers, "Accept: image/png,image/jpeg,image/*;q=0.8");
+        curl_easy_setopt(c, CURLOPT_HTTPHEADER, headers);
+        
+        curl_easy_setopt(c, CURLOPT_URL, url);
+        curl_easy_setopt(c, CURLOPT_FOLLOWLOCATION, 1L);
+        curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, write_cb);
+        curl_easy_setopt(c, CURLOPT_WRITEDATA, &b);
+        curl_easy_setopt(c, CURLOPT_USERAGENT, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+        curl_easy_setopt(c, CURLOPT_TIMEOUT, 20L);
+        curl_easy_setopt(c, CURLOPT_SSL_VERIFYPEER, 0L);
+        curl_easy_setopt(c, CURLOPT_SSL_VERIFYHOST, 0L);
+        
+        CURLcode r = curl_easy_perform(c);
+        curl_slist_free_all(headers);
+        curl_easy_cleanup(c);
+        
+        if (r != CURLE_OK || b.len < 100) { 
+            free(b.data); 
+            return NULL; 
+        }
+        
         FILE *f = fopen(path, "wb");
         if (!f) { free(b.data); return NULL; }
         fwrite(b.data, 1, b.len, f);
@@ -659,7 +695,9 @@ static void parse_page(const char *html, const char *base) {
     char textbuf[8192];
     size_t ti = 0;
     int in_tag = 0, skip_script = 0, skip_style = 0;
-    char tag[128]; size_t tagi = 0;
+    
+    // Увеличили буфер тега, чтобы не обрезались длинные ссылки на картинки
+    char tag[1024]; size_t tagi = 0; 
     int img_count = 0;
 
     for (size_t i = 0; i < n; i++) {
@@ -765,6 +803,24 @@ static int load_page(const char *url) {
     free_links();
     snprintf(g_url, sizeof(g_url), "%s", url);
 
+    // Предупреждение для Гугла и прочих JS-сайтов
+    if (strstr(url, "google.") || strstr(url, "youtube.") || strstr(url, "vk.com") || strstr(url, "yandex.ru")) {
+        add_text_block(
+            "Внимание! Этот сайт требует JavaScript.\n"
+            "Наш браузер текстовый, он не поддерживает скрипты.\n\n"
+            "Попробуйте открыть текстовый поисковик:\n"
+            "https://html.duckduckgo.com/html/\n"
+            "или https://lite.duckduckgo.com/lite/\n\n"
+            "Также отлично работают:\n"
+            "- ru.wikipedia.org\n"
+            "- lenta.ru\n"
+            "- 4pda.to\n"
+            "- habr.com",
+            350);
+        save_url(url);
+        return 0;
+    }
+
     unsigned long h = hash_url(url);
     char cache_path[256];
     snprintf(cache_path, sizeof(cache_path), CACHE_DIR "/p_%lx.html", h);
@@ -858,7 +914,7 @@ static int open_ime(char *result, size_t rsz) {
     param.languagesForced = SCE_TRUE;
     param.initialText = (uint16_t*)L"";
     param.maxTextLength = 1023;
-    param.title = (uint16_t*)L"Enter URL:";
+    param.title = (uint16_t*)L"URL:";
     param.inputTextBuffer = out;
 
     if (sceImeDialogInit(&param) < 0) return -1;
