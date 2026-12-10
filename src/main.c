@@ -115,7 +115,6 @@ static void set_toast(const char *msg, int frames) {
     g_toast_until = g_frame_counter + frames;
 }
 
-// Простой кодировщик для поисковых запросов (пробелы меняет на +, кириллицу на %XX)
 static void url_encode(const char *src, char *dst, size_t max) {
     char *d = dst;
     const char *s = src;
@@ -150,12 +149,8 @@ static int fetch(const char *url, Buffer *out) {
     CURL *c = curl_easy_init();
     if (!c) return -1;
     
-    // Если идем в Гугл, прикидываемся старой Нокией/Эксплорером, чтобы получить текстовую версию
-    if (strstr(url, "google.")) {
-        curl_easy_setopt(c, CURLOPT_USERAGENT, "Mozilla/5.0 (compatible; MSIE 6.0; Windows NT 5.1)");
-    } else {
-        curl_easy_setopt(c, CURLOPT_USERAGENT, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
-    }
+    // Притворяемся обычным современным браузером
+    curl_easy_setopt(c, CURLOPT_USERAGENT, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
     
     struct curl_slist *headers = NULL;
     headers = curl_slist_append(headers, "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
@@ -284,12 +279,10 @@ static size_t download_write_cb(void *ptr, size_t sz, size_t nm, void *ud) {
 
 static void draw_download_ui(const char *filename) {
     int sw = 960; int sh = 544;
-    vita2d_start_drawing();
-    vita2d_clear_screen();
+    vita2d_start_drawing(); vita2d_clear_screen();
     vita2d_draw_rectangle(0, 0, sw, sh, RGBA8(18, 18, 26, 255));
     vita2d_pgf_draw_text(g_font, 40, 80, 0xFFFFDD88, 1.0f, "Скачивание...");
-    char line[512];
-    snprintf(line, sizeof(line), "%s", filename);
+    char line[512]; snprintf(line, sizeof(line), "%s", filename);
     if (strlen(line) > 70) { line[67] = '.'; line[68] = '.'; line[69] = '.'; line[70] = 0; }
     vita2d_pgf_draw_text(g_font, 40, 130, 0xFFEEEEEE, 0.85f, line);
     double mb_now = g_dl_bytes / 1048576.0;
@@ -317,10 +310,8 @@ static void show_waiting(const char *msg) {
 }
 
 static int do_download(const char *url, const char *dest_path, const char *filename) {
-    FILE *f = fopen(dest_path, "wb");
-    if (!f) return -2;
-    CURL *c = curl_easy_init();
-    if (!c) { fclose(f); return -1; }
+    FILE *f = fopen(dest_path, "wb"); if (!f) return -2;
+    CURL *c = curl_easy_init(); if (!c) { fclose(f); return -1; }
     g_dl_cancel = 0; g_dl_bytes = 0; g_dl_total = 0;
     curl_easy_setopt(c, CURLOPT_URL, url);
     curl_easy_setopt(c, CURLOPT_FOLLOWLOCATION, 1L);
@@ -372,7 +363,7 @@ static void start_download_flow(const char *url) {
     if (!filename || !*filename) { free(filename); filename = strdup("download.bin"); }
     char dest[512]; snprintf(dest, sizeof(dest), DL_DIR "/%s", filename);
     int result = do_download(real_url, dest, filename);
-    if (result == 0) { set_toast("Скачивание завершено!", 300); }
+    if (result == 0) set_toast("Скачивание завершено!", 300);
     else set_toast("Ошибка скачивания", 180);
     free(real_url); free(filename);
 }
@@ -380,9 +371,9 @@ static void start_download_flow(const char *url) {
 static char *resolve_url(const char *base, const char *u) {
     if (!u || !*u) return strdup(base);
     
-    // Разгадываем редиректы Гугла /url?q=...
-    if (strstr(u, "/url?q=")) {
-        const char *start = strstr(u, "/url?q=") + 7;
+    // Разгадываем редиректы поисковиков (например, DDG или Google)
+    if (strstr(u, "//duckduckgo.com/l/?uddg=")) {
+        const char *start = strstr(u, "uddg=") + 5;
         const char *end = strchr(start, '&');
         if (end) {
             size_t len = end - start;
@@ -839,7 +830,7 @@ static void draw_help_overlay(int sw, int sh) {
         "Circle ....................... эта справка",
         "Start ........................ выход",
         "",
-        "Теперь ввод текста без http:// отправляет его в поиск Гугл!",
+        "Теперь ввод текста без http:// отправляет его в поиск DuckDuckGo (Lite)!",
     };
     for (int i = 0; i < (int)(sizeof(lines) / sizeof(*lines)); i++)
         vita2d_pgf_draw_text(g_font, 50, 100 + i * 24, 0xFFE0E0E0, 0.65f, lines[i]);
@@ -914,7 +905,6 @@ int main(void) {
                     } else {
                         // Проверяем, ввел ли пользователь URL или просто текст для поиска
                         if (!starts_ci(nu, "http://") && !starts_ci(nu, "https://")) {
-                            // Если это похоже на домен (есть точка и нет пробелов)
                             int has_dot = 0, has_space = 0;
                             for (int i = 0; nu[i]; i++) {
                                 if (nu[i] == '.') has_dot = 1;
@@ -925,12 +915,11 @@ int main(void) {
                                 char t[1030]; snprintf(t, sizeof(t), "http://%s", nu);
                                 navigate(t, 1);
                             } else {
-                                // Это поисковый запрос. Отправляем в Гугл (базовая HTML версия)
+                                // Отправляем в DuckDuckGo Lite
                                 char encoded[2048] = {0};
                                 url_encode(nu, encoded, sizeof(encoded));
                                 char t[2500];
-                                // gbv=1 - старая версия, num=20 - 20 результатов
-                                snprintf(t, sizeof(t), "https://www.google.com/search?q=%s&gbv=1&num=20", encoded);
+                                snprintf(t, sizeof(t), "https://lite.duckduckgo.com/lite/?q=%s", encoded);
                                 navigate(t, 1);
                             }
                         } else {
