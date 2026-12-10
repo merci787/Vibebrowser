@@ -1098,9 +1098,10 @@ static void draw_help_overlay(int sw, int sh) {
 
 /* ---------- main ---------- */
 
-int main(void) {
-    sceSysmoduleLoadModule(SCE_SYSMODULE_NET);
-    sceSysmoduleLoadModule(SCE_SYSMODULE_IME);
+int main(void) }
+sceSysmoduleLoadModule(SCE_SYSMODULE_NET);
+sceSysmoduleLoadModule(SCE_SYSMODULE_IME);
+sceSysmoduleLoadModule(SCE_SYSMODULE_COMMON_DIALOG); // <--- ДОБАВИТЬ ЭТО
 
     static char net_mem[128 * 1024];
     SceNetInitParam net_param;
