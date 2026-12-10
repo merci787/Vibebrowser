@@ -25,12 +25,12 @@ target_link_libraries(vibebrowser
     curl
     ssl
     crypto
-    z
     pthread
-    zstd
     jpeg
     png
     freetype
+    z
+    zstd
 )
 vita_create_self(vibebrowser.self vibebrowser)
 vita_create_vpk(vibebrowser.vpk ${VITA_TITLEID} vibebrowser.self
