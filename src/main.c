@@ -865,7 +865,6 @@ static int open_ime(char *result, size_t rsz) {
     if (sceImeDialogInit(&p) < 0) return -1;
 
     for (;;) {
-        sceCommonDialogUpdate();
         SceCommonDialogStatus s = sceImeDialogGetStatus();
         if (s == SCE_COMMON_DIALOG_STATUS_FINISHED) {
             SceImeDialogResult r;
@@ -878,6 +877,14 @@ static int open_ime(char *result, size_t rsz) {
             result[i] = 0;
             return 0;
         }
+
+        // Обновляем окно клавиатуры специально для vita2d
+        vita2d_start_drawing();
+        vita2d_clear_screen();
+        vita2d_end_drawing();
+        vita2d_common_dialog_update();
+        vita2d_swap_buffers();
+
         sceKernelDelayThread(10000); 
     }
 }
