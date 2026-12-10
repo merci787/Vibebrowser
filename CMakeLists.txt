@@ -18,8 +18,9 @@ target_link_libraries(vibebrowser
     SceIofilemgr_stub
     SceIme_stub SceCommonDialog_stub
     ScePower_stub
-    SceTouch_stub SceRtc_stub SceJpeg_stub
+    SceTouch_stub SceRtc_stub SceJpeg_stub ScePng_stub
     ScePgf_stub
+    SceJpegArm_stub
     m
     curl
     ssl
@@ -27,6 +28,7 @@ target_link_libraries(vibebrowser
     z
     pthread
     zstd
+    jpeg
 )
 vita_create_self(vibebrowser.self vibebrowser)
 vita_create_vpk(vibebrowser.vpk ${VITA_TITLEID} vibebrowser.self
