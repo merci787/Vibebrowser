@@ -18,7 +18,7 @@ target_link_libraries(vibebrowser
     SceIofilemgr_stub
     SceIme_stub SceCommonDialog_stub
     ScePower_stub
-    SceTouch_stub SceRtc_stub SceJpeg_stub ScePng_stub
+    SceTouch_stub SceRtc_stub SceJpeg_stub
     ScePgf_stub
     SceJpegArm_stub
     m
